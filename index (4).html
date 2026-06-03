@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shift Widget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Brand tokens ---------- */
+  :root {
+    --blue-900: #082C56;
+    --blue-700: #0B5FB0;   /* primary brand blue */
+    --blue-600: #1374D4;
+    --blue-50:  #EAF3FC;
+    --teal:     #16BFA6;   /* vibrant accent */
+    --teal-50:  #E6F8F4;
+    --amber:    #F2994A;
+    --ink:      #0E1B2A;
+    --slate:    #5A6B7B;
+    --line:     #E4EAF0;
+    --surface:  #FFFFFF;
+    --radius:   22px;
+    --shadow:   0 18px 50px -18px rgba(8, 44, 86, .35);
+    --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  /* Transparent page so the widget floats on any host background */
+  html, body {
+    margin: 0;
+    background: transparent;
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+  }
+
+  /* ---------- Layout ---------- */
+  .widget {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid rgba(228, 234, 240, .8);
+  }
+
+  /* ---------- Header ---------- */
+  .hdr {
+    background: linear-gradient(135deg, var(--blue-700), var(--blue-900));
+    color: #fff;
+    padding: 20px 20px 22px;
+    position: relative;
+  }
+  .hdr::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(22,191,166,.30), transparent 55%);
+    pointer-events: none;
+  }
+  .hdr-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 13px; flex: none;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.16);
+    backdrop-filter: blur(4px);
+  }
+  .mark svg { width: 22px; height: 22px; }
+  .who { line-height: 1.25; }
+  .who .greet { font-size: 12px; opacity: .72; font-weight: 500; letter-spacing: .2px; }
+  .who .name { font-size: 17px; font-weight: 700; }
+  .who .unit { font-size: 12px; opacity: .82; font-weight: 500; margin-top: 1px; }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: flex; gap: 4px;
+    background: #F4F7FA;
+    padding: 5px; margin: 16px 16px 0;
+    border-radius: 14px;
+  }
+  .tab {
+    flex: 1; border: 0; cursor: pointer;
+    background: transparent; color: var(--slate);
+    font-family: var(--font); font-weight: 600; font-size: 14px;
+    padding: 10px 0; border-radius: 10px;
+    transition: all .22s ease;
+  }
+  .tab[aria-selected="true"] {
+    background: #fff; color: var(--blue-700);
+    box-shadow: 0 4px 14px -6px rgba(8,44,86,.30);
+  }
+
+  .panel { padding: 16px; display: none; animation: fade .3s ease; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Shift status card ---------- */
+  .status {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    text-align: center;
+    transition: all .3s ease;
+  }
+  .status.on { border-color: var(--teal); background: var(--teal-50); }
+  .status-row { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--slate); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #C2CDD8; }
+  .status.on .dot { background: var(--teal); box-shadow: 0 0 0 4px rgba(22,191,166,.22); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{ box-shadow:0 0 0 4px rgba(22,191,166,.22);} 50%{ box-shadow:0 0 0 8px rgba(22,191,166,0);} }
+  .status .big { font-size: 22px; font-weight: 800; margin: 8px 0 2px; letter-spacing: -.3px; }
+  .status .sub { font-size: 13px; color: var(--slate); font-weight: 500; }
+  .status .sub b { color: var(--blue-700); }
+
+  .clock-btn {
+    width: 100%; margin-top: 16px;
+    border: 0; cursor: pointer;
+    font-family: var(--font); font-weight: 700; font-size: 16px;
+    color: #fff; padding: 16px; border-radius: 15px;
+    background: linear-gradient(135deg, var(--blue-600), var(--blue-700));
+    box-shadow: 0 12px 24px -10px rgba(11,95,176,.65);
+    transition: transform .12s ease, box-shadow .2s ease, background .25s ease;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+  }
+  .clock-btn:active { transform: scale(.97); }
+  .clock-btn.out {
+    background: linear-gradient(135deg, #E8556B, #C9384F);
+    box-shadow: 0 12px 24px -10px rgba(201,56,79,.6);
+  }
+  .clock-btn svg { width: 19px; height: 19px; }
+
+  /* ---------- Shift info chip ---------- */
+  .chip {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 14px; padding: 13px 14px;
+    background: var(--blue-50); border-radius: 14px;
+  }
+  .chip-ic { width: 38px; height: 38px; border-radius: 11px; flex: none; background: #fff; display: grid; place-items: center; }
+  .chip-ic svg { width: 19px; height: 19px; stroke: var(--blue-700); }
+  .chip-txt .k { font-size: 11px; color: var(--slate); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .chip-txt .v { font-size: 14px; font-weight: 700; }
+
+  /* ---------- Section heads ---------- */
+  .sec-h { display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 10px; }
+  .sec-h h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .sec-h .count { font-size: 11px; font-weight: 700; color: var(--blue-700); background: var(--blue-50); padding: 3px 9px; border-radius: 20px; }
+
+  /* ---------- Activity log ---------- */
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .log li:last-child { border-bottom: 0; }
+  .log .lic { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center; font-size: 13px; }
+  .log .lic.in { background: var(--teal-50); color: #0E9C85; }
+  .log .lic.out { background: #FDECEF; color: #C9384F; }
+  .log .lt { flex: 1; font-size: 13.5px; font-weight: 600; }
+  .log .ltime { font-size: 12.5px; color: var(--slate); font-weight: 600; }
+  .empty { font-size: 13px; color: var(--slate); text-align: center; padding: 14px; font-weight: 500; }
+
+  /* ---------- Shift cards (planning) ---------- */
+  .shift {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 15px;
+    padding: 13px; margin-bottom: 10px;
+    transition: border-color .2s ease, transform .25s ease, opacity .25s ease;
+  }
+  .shift .date {
+    width: 48px; height: 52px; flex: none; border-radius: 12px;
+    background: var(--blue-50); display: grid; place-items: center; text-align: center;
+  }
+  .shift .date .mo { font-size: 10px; font-weight: 800; color: var(--blue-700); text-transform: uppercase; letter-spacing: .5px; }
+  .shift .date .dy { font-size: 19px; font-weight: 800; line-height: 1; color: var(--ink); }
+  .shift .meta { flex: 1; min-width: 0; }
+  .shift .meta .t1 { font-size: 14px; font-weight: 700; }
+  .shift .meta .t2 { font-size: 12px; color: var(--slate); font-weight: 500; margin-top: 2px; }
+  .shift .meta .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-top: 6px; text-transform: uppercase; letter-spacing: .4px; }
+  .tag.day { background: #FFF4E5; color: #C97A1F; }
+  .tag.night { background: #ECEBFB; color: #5B53C9; }
+
+  .mini {
+    border: 0; cursor: pointer; flex: none;
+    font-family: var(--font); font-weight: 700; font-size: 12.5px;
+    padding: 9px 13px; border-radius: 11px;
+    background: var(--blue-700); color: #fff;
+    transition: transform .12s ease, opacity .2s ease;
+  }
+  .mini:active { transform: scale(.94); }
+  .mini.ghost { background: var(--teal-50); color: #0E9C85; }
+  .mini.posted { background: #EEF2F6; color: var(--slate); cursor: default; }
+
+  .note { font-size: 12px; color: var(--slate); text-align: center; padding: 6px 8px 2px; line-height: 1.5; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px);
+    background: var(--ink); color: #fff;
+    font-size: 13px; font-weight: 600;
+    padding: 12px 18px; border-radius: 12px;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none; transition: all .35s cubic-bezier(.2,.8,.2,1);
+    z-index: 50; display: flex; align-items: center; gap: 8px; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast svg { width: 16px; height: 16px; flex: none; }
+
+  @media (max-width: 380px) {
+    .who .name { font-size: 16px; }
+    .status .big { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+  <main class="widget" role="region" aria-label="Shift management">
+    <!-- Header -->
+    <header class="hdr">
+      <div class="hdr-top">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="8.5" cy="9" r="3.4" fill="#fff" opacity=".95"/><circle cx="15.5" cy="9" r="3.4" fill="#16BFA6"/><path d="M3 20c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/><path d="M10 20c.6-3.2 3-5 5.5-5S20.4 16.8 21 20" stroke="#16BFA6" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="who">
+          <div class="greet" id="greet">Good morning</div>
+          <div class="name">My Shift</div>
+          <div class="unit">5 West — Med/Surg · Day Shift</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" id="tab-shift" role="tab" aria-selected="true" aria-controls="panel-shift" onclick="switchTab('shift')">My Shift</button>
+      <button class="tab" id="tab-plan" role="tab" aria-selected="false" aria-controls="panel-plan" onclick="switchTab('plan')">Planning</button>
+    </div>
+
+    <!-- Shift panel -->
+    <section class="panel active" id="panel-shift" role="tabpanel" aria-labelledby="tab-shift">
+      <div class="status" id="statusCard">
+        <span class="status-row"><span class="dot"></span><span id="statusLabel">Off the clock</span></span>
+        <div class="big" id="statusBig">Ready for your shift</div>
+        <div class="sub" id="statusSub">Tap below to start your <b>day shift</b></div>
+      </div>
+
+      <button class="clock-btn" id="clockBtn" onclick="toggleClock()" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="clockBtnTxt">Clock In</span>
+      </button>
+
+      <div class="chip">
+        <div class="chip-ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <div class="chip-txt">
+          <div class="k">Today's scheduled shift</div>
+          <div class="v">Day · 7:00 AM – 7:30 PM</div>
+        </div>
+      </div>
+
+      <div class="sec-h"><h3>Today's activity</h3></div>
+      <ul class="log" id="log">
+        <li class="empty" id="logEmpty">No punches yet — your clock-in will show here.</li>
+      </ul>
+    </section>
+
+    <!-- Planning panel -->
+    <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
+      <div class="sec-h">
+        <h3>My upcoming shifts</h3>
+      </div>
+      <div id="myShifts"></div>
+
+      <div class="sec-h">
+        <h3>Open shift pool</h3>
+        <span class="count" id="poolCount">0 open</span>
+      </div>
+      <div id="pool"></div>
+      <p class="note">Posting drops your shift into the open pool so any qualified RN on your unit can pick it up. Your charge nurse is notified for approval.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"><span id="toastTxt"></span></div>
+
+<script>
+  /* ---------------- State ---------------- */
+  var clockedIn = false;
+
+  var myShifts = [
+    { id: 's1', mo: 'JUN', dy: '05', title: 'Day Shift · 7:00a – 7:30p', unit: '5 West — Med/Surg', type: 'day', posted: false },
+    { id: 's2', mo: 'JUN', dy: '08', title: 'Night Shift · 7:00p – 7:30a', unit: '5 West — Med/Surg', type: 'night', posted: false }
+  ];
+
+  var pool = [
+    { id: 'p1', mo: 'JUN', dy: '06', title: 'Day Shift · 7:00a – 7:30p', unit: 'Telemetry — 4 East', type: 'day', from: 'M. Reyes, RN' },
+    { id: 'p2', mo: 'JUN', dy: '07', title: 'Night Shift · 7:00p – 7:30a', unit: 'ICU — Step-down', type: 'night', from: 'D. Okafor, RN' }
+  ];
+
+  /* ---------------- Helpers ---------------- */
+  function nowTime() {
+    return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  function setGreeting() {
+    var h = new Date().getHours();
+    document.getElementById('greet').textContent =
+      h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    document.getElementById('toastTxt').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------------- Tabs ---------------- */
+  function switchTab(name) {
+    var isShift = name === 'shift';
+    document.getElementById('tab-shift').setAttribute('aria-selected', isShift);
+    document.getElementById('tab-plan').setAttribute('aria-selected', !isShift);
+    document.getElementById('panel-shift').classList.toggle('active', isShift);
+    document.getElementById('panel-plan').classList.toggle('active', !isShift);
+  }
+
+  /* ---------------- Clock in / out ---------------- */
+  function toggleClock() {
+    clockedIn = !clockedIn;
+    var t = nowTime();
+
+    var card = document.getElementById('statusCard');
+    var btn = document.getElementById('clockBtn');
+
+    if (clockedIn) {
+      card.classList.add('on');
+      document.getElementById('statusLabel').textContent = 'On the clock';
+      document.getElementById('statusBig').textContent = 'On shift';
+      document.getElementById('statusSub').innerHTML = 'Clocked in at <b>' + t + '</b>';
+      document.getElementById('clockBtnTxt').textContent = 'Clock Out';
+      btn.classList.add('out');
+      btn.setAttribute('aria-pressed', 'true');
+      addLog('in', 'Clocked in', t);
+      toast('You\u2019re on shift — have a good one!');
+    } else {
+      card.classList.remove('on');
+      document.getElementById('statusLabel').textContent = 'Off the clock';
+      document.getElementById('statusBig').textContent = 'Shift ended';
+      document.getElementById('statusSub').innerHTML = 'Clocked out at <b>' + t + '</b>';
+      document.getElementById('clockBtnTxt').textContent = 'Clock In';
+      btn.classList.remove('out');
+      btn.setAttribute('aria-pressed', 'false');
+      addLog('out', 'Clocked out', t);
+      toast('Clocked out at ' + t + '. Rest up!');
+    }
+  }
+
+  function addLog(type, label, time) {
+    var empty = document.getElementById('logEmpty');
+    if (empty) empty.remove();
+    var li = document.createElement('li');
+    var arrow = type === 'in' ? '\u2192' : '\u2190';
+    li.innerHTML =
+      '<span class="lic ' + type + '">' + arrow + '</span>' +
+      '<span class="lt">' + label + '</span>' +
+      '<span class="ltime">' + time + '</span>';
+    document.getElementById('log').prepend(li);
+  }
+
+  /* ---------------- Planning: render ---------------- */
+  function renderMyShifts() {
+    var wrap = document.getElementById('myShifts');
+    wrap.innerHTML = '';
+    myShifts.forEach(function(s) {
+      var el = document.createElement('div');
+      el.className = 'shift';
+      el.innerHTML =
+        '<div class="date"><span class="mo">' + s.mo + '</span><span class="dy">' + s.dy + '</span></div>' +
+        '<div class="meta"><div class="t1">' + s.title + '</div><div class="t2">' + s.unit + '</div>' +
+          '<span class="tag ' + s.type + '">' + (s.type === 'day' ? 'Day' : 'Night') + '</span></div>' +
+        (s.posted
+          ? '<button class="mini posted" disabled>Posted</button>'
+          : '<button class="mini" onclick="postShift(\'' + s.id + '\')">Post</button>');
+      wrap.appendChild(el);
+    });
+  }
+
+  function renderPool() {
+    var wrap = document.getElementById('pool');
+    wrap.innerHTML = '';
+    if (pool.length === 0) {
+      wrap.innerHTML = '<p class="empty">No open shifts right now — check back soon.</p>';
+    }
+    pool.forEach(function(s) {
+      var el = document.createElement('div');
+      el.className = 'shift';
+      el.innerHTML =
+        '<div class="date"><span class="mo">' + s.mo + '</span><span class="dy">' + s.dy + '</span></div>' +
+        '<div class="meta"><div class="t1">' + s.title + '</div><div class="t2">' + s.unit + ' · ' + s.from + '</div>' +
+          '<span class="tag ' + s.type + '">' + (s.type === 'day' ? 'Day' : 'Night') + '</span></div>' +
+        '<button class="mini ghost" onclick="pickUp(\'' + s.id + '\')">Pick up</button>';
+      wrap.appendChild(el);
+    });
+    document.getElementById('poolCount').textContent = pool.length + ' open';
+  }
+
+  /* ---------------- Planning: actions ---------------- */
+  function postShift(id) {
+    var s = myShifts.find(function(x){ return x.id === id; });
+    if (!s || s.posted) return;
+    s.posted = true;
+    pool.unshift({ id: 'pool-' + id, mo: s.mo, dy: s.dy, title: s.title, unit: s.unit, type: s.type, from: 'You' });
+    renderMyShifts();
+    renderPool();
+    toast('Shift posted to the open pool — pending charge nurse approval.');
+  }
+
+  function pickUp(id) {
+    var idx = pool.findIndex(function(x){ return x.id === id; });
+    if (idx === -1) return;
+    var s = pool[idx];
+    pool.splice(idx, 1);
+    renderPool();
+    toast('You picked up the ' + s.dy + ' ' + (s.type === 'day' ? 'day' : 'night') + ' shift. Added to your schedule.');
+  }
+
+  /* ---------------- Init ---------------- */
+  setGreeting();
+  renderMyShifts();
+  renderPool();
+</script>
+</body>
+</html>
